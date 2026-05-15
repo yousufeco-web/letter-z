@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phonics Word Box App</title>
+    <style>
+        /* General page styling */
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f8ff; 
+            color: #222f3e;
+        }
+
+        h1.main-title {
+            font-size: 48px;
+            color: #5f27cd;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        h2.subtitle {
+            font-size: 32px;
+            color: #ff9f43;
+            margin: 20px 0 10px 0;
+            text-align: center;
+        }
+        
+        .instruction {
+            font-size: 24px;
+            color: #34495e;
+            margin-bottom: 30px;
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* Page Container Logic */
+        .page {
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 900px;
+            animation: fadeIn 0.4s;
+        }
+
+        .page.active {
+            display: flex; 
+        }
+
+        /* --- PAGE STYLES --- */
+        .boxes {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .box {
+            width: 100px;
+            height: 100px;
+            background-color: #ff6b6b;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 6px 10px rgba(0,0,0,0.15);
+            transition: transform 0.1s, background-color 0.2s;
+            border: 4px solid #ee5253; 
+        }
+
+        /* Only single boxes get this hover/active. Touching boxes are handled below */
+        .box:active {
+            transform: scale(0.90);
+            background-color: #ee5253;
+        }
+
+        /* --- BLENDING ROW STYLES --- */
+        .word-row {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px 30px;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 700px;
+            justify-content: space-between;
+        }
+
+        /* NEW: Touching boxes now act as a single clickable unit */
+        .touching-boxes {
+            display: flex;
+            gap: 0;
+            cursor: pointer; /* Click applies to the whole group */
+            transition: transform 0.1s;
+        }
+
+        /* Press down the entire block together */
+        .touching-boxes:active {
+            transform: scale(0.90);
+        }
+
+        /* Make both inner boxes darker when the block is pressed */
+        .touching-boxes:active .box {
+            background-color: #ee5253;
+        }
+
+        .touching-boxes .box {
+            pointer-events: none; /* Forces the click to hit the group, not the individual box */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 55px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .touching-boxes .box:first-child {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+            border-right: 2px solid #c0392b; 
+        }
+
+        .touching-boxes .box:last-child {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            border-left: 2px solid #c0392b;
+        }
+
+        .revealed-word {
+            font-size: 50px;
+            margin: 0;
+            letter-spacing: 5px;
+            color: #5f27cd;
+            cursor: pointer;
+            display: none; 
+            transition: transform 0.1s;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .revealed-word:active {
+            transform: scale(0.90);
+        }
+
+        /* --- BUTTONS & IMAGES --- */
+        .action-btn {
+            padding: 12px 25px;
+            font-size: 20px;
+            background-color: #1dd1a1;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+            transition: transform 0.1s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .shared-image {
+            width: 250px;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 15px;
+            box-shadow: 0 6px 10px rgba(0,0,0,0.2);
+            border: 5px solid white;
+            margin-bottom: 20px;
+        }
+
+        .answer-section, .hidden-answer {
+            text-align: center;
+            display: none; 
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .hidden-answer h2 {
+            font-size: 60px;
+            color: #ff9f43;
+            margin: 10px 0;
+        }
+
+        .question-block {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            width: 100%;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .question-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap; 
+        }
+
+        .question-row p {
+            font-size: 28px;
+            margin: 0;
+            font-weight: bold;
+        }
+
+        /* --- DRAG AND DROP STYLES --- */
+        .sentence-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 10px 0 20px 0;
+            font-size: 36px;
+            font-weight: bold;
+            justify-content: center;
+            padding: 10px;
+            border-radius: 15px;
+        }
+
+        .drop-zone {
+            width: 120px;
+            height: 60px;
+            border: 3px dashed #8395a7;
+            border-radius: 10px;
+            background-color: rgba(255,255,255,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .drop-zone-small {
+            width: 60px; 
+        }
+
+        .word-bank {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 40px;
+            padding: 15px;
+            background: #dfe6e9;
+            border-radius: 15px;
+            min-height: 70px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .draggable {
+            padding: 10px 20px;
+            background-color: #54a0ff; 
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer; 
+            user-select: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: color 0.3s, background-color 0.3s;
+        }
+
+        .draggable:active {
+            transform: scale(0.95);
+        }
+
+        .draggable.hidden-word {
+            color: transparent; 
+            background-color: #a4b0be; 
+        }
+
+        /* --- CHECK BUTTON & ANIMATIONS --- */
+        .check-btn {
+            padding: 15px 25px;
+            font-size: 22px;
+            font-weight: bold;
+            background-color: #f39c12; 
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            margin-left: 15px;
+            transition: transform 0.1s;
+        }
+
+        .check-btn:active {
+            transform: scale(0.90);
+        }
+
+        .shake {
+            animation: shake-animation 0.5s ease-in-out;
+        }
+
+        @keyframes shake-animation {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-15px); }
+            40%, 80% { transform: translateX(15px); }
+        }
+
+        /* --- NAVIGATION STYLES --- */
+        .nav-controls {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 600px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #c8d6e5;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            font-size: 20px;
+            background-color: #341f97;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .nav-btn:disabled {
+            background-color: #a4b0be;
+            cursor: not-allowed;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="page1" class="page active">
+        <h1 class="main-title">Guess Me Game</h1>
+        <p class="instruction">Tap on the boxes and say the word by blending.</p>
+        
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('b')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('an')">
+                    <div class="box">a</div>
+                    <div class="box">n</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-an-1', 'ban')">Show</button>
+            <h1 id="word-an-1" class="revealed-word" onclick="speakText('ban')">ban</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('c')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('an')">
+                    <div class="box">a</div>
+                    <div class="box">n</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-an-2', 'can')">Show</button>
+            <h1 id="word-an-2" class="revealed-word" onclick="speakText('can')">can</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('f')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('an')">
+                    <div class="box">a</div>
+                    <div class="box">n</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-an-3', 'fan')">Show</button>
+            <h1 id="word-an-3" class="revealed-word" onclick="speakText('fan')">fan</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('m')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('an')">
+                    <div class="box">a</div>
+                    <div class="box">n</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-an-4', 'man')">Show</button>
+            <h1 id="word-an-4" class="revealed-word" onclick="speakText('man')">man</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('p')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('an')">
+                    <div class="box">a</div>
+                    <div class="box">n</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-an-5', 'pan')">Show</button>
+            <h1 id="word-an-5" class="revealed-word" onclick="speakText('pan')">pan</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('r')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('an')">
+                    <div class="box">a</div>
+                    <div class="box">n</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-an-6', 'ran')">Show</button>
+            <h1 id="word-an-6" class="revealed-word" onclick="speakText('ran')">ran</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('t')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('an')">
+                    <div class="box">a</div>
+                    <div class="box">n</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-an-7', 'tan')">Show</button>
+            <h1 id="word-an-7" class="revealed-word" onclick="speakText('tan')">tan</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('v')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('an')">
+                    <div class="box">a</div>
+                    <div class="box">n</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-an-8', 'van')">Show</button>
+            <h1 id="word-an-8" class="revealed-word" onclick="speakText('van')">van</h1>
+        </div>
+    </div>
+
+    <div id="page2" class="page">
+        <h1 class="main-title">Guess Me Game</h1>
+        <p class="instruction">Tap on the boxes and say the word by blending.</p>
+        
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('b')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('am')">
+                    <div class="box">a</div>
+                    <div class="box">m</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-am-1', 'bam')">Show</button>
+            <h1 id="word-am-1" class="revealed-word" onclick="speakText('bam')">bam</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('c')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('am')">
+                    <div class="box">a</div>
+                    <div class="box">m</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-am-2', 'cam')">Show</button>
+            <h1 id="word-am-2" class="revealed-word" onclick="speakText('cam')">cam</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('d')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('am')">
+                    <div class="box">a</div>
+                    <div class="box">m</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-am-3', 'dam')">Show</button>
+            <h1 id="word-am-3" class="revealed-word" onclick="speakText('dam')">dam</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('h')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('am')">
+                    <div class="box">a</div>
+                    <div class="box">m</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-am-4', 'ham')">Show</button>
+            <h1 id="word-am-4" class="revealed-word" onclick="speakText('ham')">ham</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('j')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('am')">
+                    <div class="box">a</div>
+                    <div class="box">m</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-am-5', 'jam')">Show</button>
+            <h1 id="word-am-5" class="revealed-word" onclick="speakText('jam')">jam</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('p')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('am')">
+                    <div class="box">a</div>
+                    <div class="box">m</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-am-6', 'pam')">Show</button>
+            <h1 id="word-am-6" class="revealed-word" onclick="speakText('pam')">pam</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('r')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('am')">
+                    <div class="box">a</div>
+                    <div class="box">m</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-am-7', 'ram')">Show</button>
+            <h1 id="word-am-7" class="revealed-word" onclick="speakText('ram')">ram</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('s')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('am')">
+                    <div class="box">a</div>
+                    <div class="box">m</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-am-8', 'sam')">Show</button>
+            <h1 id="word-am-8" class="revealed-word" onclick="speakText('sam')">sam</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('y')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('am')">
+                    <div class="box">a</div>
+                    <div class="box">m</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-am-9', 'yam')">Show</button>
+            <h1 id="word-am-9" class="revealed-word" onclick="speakText('yam')">yam</h1>
+        </div>
+    </div>
+
+    <div id="page3" class="page">
+        <h1 class="main-title">Guess Me Game</h1>
+        <p class="instruction">Tap on the boxes and say the word by blending.</p>
+        
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('b')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('at')">
+                    <div class="box">a</div>
+                    <div class="box">t</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-at-1', 'bat')">Show</button>
+            <h1 id="word-at-1" class="revealed-word" onclick="speakText('bat')">bat</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('c')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('at')">
+                    <div class="box">a</div>
+                    <div class="box">t</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-at-2', 'cat')">Show</button>
+            <h1 id="word-at-2" class="revealed-word" onclick="speakText('cat')">cat</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('f')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('at')">
+                    <div class="box">a</div>
+                    <div class="box">t</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-at-3', 'fat')">Show</button>
+            <h1 id="word-at-3" class="revealed-word" onclick="speakText('fat')">fat</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('m')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('at')">
+                    <div class="box">a</div>
+                    <div class="box">t</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-at-4', 'mat')">Show</button>
+            <h1 id="word-at-4" class="revealed-word" onclick="speakText('mat')">mat</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('s')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('at')">
+                    <div class="box">a</div>
+                    <div class="box">t</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-at-5', 'sat')">Show</button>
+            <h1 id="word-at-5" class="revealed-word" onclick="speakText('sat')">sat</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('r')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('at')">
+                    <div class="box">a</div>
+                    <div class="box">t</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-at-6', 'rat')">Show</button>
+            <h1 id="word-at-6" class="revealed-word" onclick="speakText('rat')">rat</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('v')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('at')">
+                    <div class="box">a</div>
+                    <div class="box">t</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word-at-7', 'vat')">Show</button>
+            <h1 id="word-at-7" class="revealed-word" onclick="speakText('vat')">vat</h1>
+        </div>
+    </div>
+
+    <div id="page4" class="page">
+        <h1 class="main-title">Guess Me Game</h1>
+        <img src="queen.png" class="shared-image" alt="queen">
+        <div class="question-block">
+            <div class="question-row">
+                <p>1. What is the beginning letter of QUEEN?</p>
+                <button class="action-btn" onclick="answerQuestion('ans-queen-1', 'Q', null)">Show Answer</button>
+            </div>
+            <div id="ans-queen-1" class="hidden-answer"><h2>Q</h2></div>
+        </div>
+        <div class="question-block">
+            <div class="question-row">
+                <p>2. What is the beginning sound of QUEEN?</p>
+                <button class="action-btn" onclick="answerQuestion('ans-queen-2', null, 'kw')">Show Answer</button>
+            </div>
+            <div id="ans-queen-2" class="hidden-answer"><h2>/kw/</h2></div>
+        </div>
+    </div>
+
+    <div id="page5" class="page">
+        <h1 class="main-title">Examples</h1>
+        <img src="queen.png" class="shared-image" alt="queen">
+        
+        <div class="sentence-row" style="margin-top: 30px;">
+            <span>I see</span>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div> ,
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div> ,
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+        <div class="word-bank" id="bank-queen-1" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-1" data-home="bank-queen-1">queen</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-2" data-home="bank-queen-1">crown</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-3" data-home="bank-queen-1">red</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-4" data-home="bank-queen-1">happy</div>
+        </div>
+
+        <h2 class="subtitle">Let's make a sentence!</h2>
+        <div class="sentence-row" id="sentence-check-queen">
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone drop-zone-small" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <button class="check-btn" onclick="checkSentence('sentence-check-queen', ['The', 'queen', 'has', 'a', 'crown', 'on', 'head', '.'])">Check</button>
+        </div>
+        <div class="word-bank" id="bank-queen-2" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-5" data-home="bank-queen-2">has</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-6" data-home="bank-queen-2">crown</div>
+            <div class="draggable hidden-word" style="border-radius: 50%; padding: 10px 18px;" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-7" data-home="bank-queen-2">.</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-8" data-home="bank-queen-2">a</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-9" data-home="bank-queen-2">The</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-10" data-home="bank-queen-2">queen</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-11" data-home="bank-queen-2">head</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-queen-12" data-home="bank-queen-2">on</div>
+        </div>
+    </div>
+
+    <div id="page6" class="page">
+        <h1 class="main-title">Guess Me Game</h1>
+        <p class="instruction">Tap on the boxes and say the word by blending.</p>
+        
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('b')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('oy')">
+                    <div class="box">o</div>
+                    <div class="box">y</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word1-reveal', 'boy')">Show</button>
+            <h1 id="word1-reveal" class="revealed-word" onclick="speakText('boy')">boy</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('c')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('oy')">
+                    <div class="box">o</div>
+                    <div class="box">y</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word2-reveal', 'coy')">Show</button>
+            <h1 id="word2-reveal" class="revealed-word" onclick="speakText('coy')">coy</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('j')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('oy')">
+                    <div class="box">o</div>
+                    <div class="box">y</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word3-reveal', 'joy')">Show</button>
+            <h1 id="word3-reveal" class="revealed-word" onclick="speakText('joy')">joy</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('s')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('oy')">
+                    <div class="box">o</div>
+                    <div class="box">y</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word4-reveal', 'soy')">Show</button>
+            <h1 id="word4-reveal" class="revealed-word" onclick="speakText('soy')">soy</h1>
+        </div>
+
+        <div class="word-row">
+            <div style="display: flex; gap: 20px; align-items: center;">
+                <div class="box" onclick="playSoundFile('t')"></div>
+                <div class="touching-boxes" onclick="playSoundFile('oy')">
+                    <div class="box">o</div>
+                    <div class="box">y</div>
+                </div>
+            </div>
+            <button class="action-btn" onclick="revealAndSpeak('word5-reveal', 'toy')">Show</button>
+            <h1 id="word5-reveal" class="revealed-word" onclick="speakText('toy')">toy</h1>
+        </div>
+    </div>
+
+    <div id="page7" class="page">
+        <h1 class="main-title">Guess Me Game</h1>
+        <img src="boy.png" class="shared-image" alt="boy">
+        <div class="question-block">
+            <div class="question-row">
+                <p>1. What is the beginning letter of BOY?</p>
+                <button class="action-btn" onclick="answerQuestion('ans-boy-1', 'B', null)">Show Answer</button>
+            </div>
+            <div id="ans-boy-1" class="hidden-answer"><h2>B</h2></div>
+        </div>
+        <div class="question-block">
+            <div class="question-row">
+                <p>2. What is the beginning sound of BOY?</p>
+                <button class="action-btn" onclick="answerQuestion('ans-boy-2', null, 'b')">Show Answer</button>
+            </div>
+            <div id="ans-boy-2" class="hidden-answer"><h2>/b/</h2></div>
+        </div>
+    </div>
+
+    <div id="page8" class="page">
+        <h1 class="main-title">Examples</h1>
+        <img src="boy.png" class="shared-image" alt="boy">
+        
+        <div class="sentence-row" style="margin-top: 30px;">
+            <span>I see</span>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div> ,
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div> ,
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+        <div class="word-bank" id="bank-boy-1" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-boy-1" data-home="bank-boy-1">boy</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-boy-2" data-home="bank-boy-1">red</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-boy-3" data-home="bank-boy-1">jumps</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-boy-4" data-home="bank-boy-1">happy</div>
+        </div>
+
+        <h2 class="subtitle">Let's make a sentence!</h2>
+        <div class="sentence-row" id="sentence-check-boy">
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone drop-zone-small" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <button class="check-btn" onclick="checkSentence('sentence-check-boy', ['The', 'boy', 'is', 'happy', '.'])">Check</button>
+        </div>
+        <div class="word-bank" id="bank-boy-2" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-boy-5" data-home="bank-boy-2">is</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-boy-6" data-home="bank-boy-2">The</div>
+            <div class="draggable hidden-word" style="border-radius: 50%; padding: 10px 18px;" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-boy-7" data-home="bank-boy-2">.</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-boy-8" data-home="bank-boy-2">boy</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-boy-9" data-home="bank-boy-2">happy</div>
+        </div>
+    </div>
+
+    <div id="page9" class="page">
+        <h1 class="main-title">Guess Me Game</h1>
+        <img src="toy.png" class="shared-image" alt="toy">
+        <div class="question-block">
+            <div class="question-row">
+                <p>1. What is the beginning letter of TOY?</p>
+                <button class="action-btn" onclick="answerQuestion('ans-toy-1', 'T', null)">Show Answer</button>
+            </div>
+            <div id="ans-toy-1" class="hidden-answer"><h2>T</h2></div>
+        </div>
+        <div class="question-block">
+            <div class="question-row">
+                <p>2. What is the beginning sound of TOY?</p>
+                <button class="action-btn" onclick="answerQuestion('ans-toy-2', null, 't')">Show Answer</button>
+            </div>
+            <div id="ans-toy-2" class="hidden-answer"><h2>/t/</h2></div>
+        </div>
+    </div>
+
+    <div id="page10" class="page">
+        <h1 class="main-title">Examples</h1>
+        <img src="toy.png" class="shared-image" alt="toy">
+        
+        <div class="sentence-row" style="margin-top: 30px;">
+            <span>I see</span>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div> ,
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div> ,
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        </div>
+        <div class="word-bank" id="bank-toy-1" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-1" data-home="bank-toy-1">toy</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-2" data-home="bank-toy-1">bear</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-3" data-home="bank-toy-1">car</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-4" data-home="bank-toy-1">orange</div>
+        </div>
+
+        <h2 class="subtitle">Let's make a sentence!</h2>
+        <div class="sentence-row" id="sentence-check-toy">
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="drop-zone drop-zone-small" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <button class="check-btn" onclick="checkSentence('sentence-check-toy', ['I', 'want', 'the', 'toy', 'car', '.'])">Check</button>
+        </div>
+        <div class="word-bank" id="bank-toy-2" ondrop="drop(event)" ondragover="allowDrop(event)">
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-5" data-home="bank-toy-2">want</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-6" data-home="bank-toy-2">car</div>
+            <div class="draggable hidden-word" style="border-radius: 50%; padding: 10px 18px;" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-7" data-home="bank-toy-2">.</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-8" data-home="bank-toy-2">I</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-9" data-home="bank-toy-2">the</div>
+            <div class="draggable hidden-word" draggable="true" ondragstart="drag(event)" onclick="handleWordClick(this)" id="w-toy-10" data-home="bank-toy-2">toy</div>
+        </div>
+    </div>
+
+    <div class="nav-controls">
+        <button id="prevBtn" class="nav-btn" onclick="changePage(-1)" disabled>Previous Page</button>
+        <button id="nextBtn" class="nav-btn" onclick="changePage(1)">Next Page</button>
+    </div>
+
+    <script>
+        let currentPage = 1;
+        const totalPages = 10; /* UPDATED to 10 pages */
+
+        function changePage(direction) {
+            document.getElementById(`page${currentPage}`).classList.remove('active');
+            currentPage += direction;
+            document.getElementById(`page${currentPage}`).classList.add('active');
+            
+            document.getElementById('prevBtn').disabled = (currentPage === 1);
+            document.getElementById('nextBtn').disabled = (currentPage === totalPages);
+        }
+
+        function revealAndSpeak(elementId, wordToSpeak) {
+            document.getElementById(elementId).style.display = 'block';
+            speakText(wordToSpeak);
+        }
+
+        function showElement(elementId) {
+            document.getElementById(elementId).style.display = 'block';
+        }
+
+        function playSoundFile(fileName) {
+            let audio = new Audio(fileName + '.mp3');
+            audio.play();
+        }
+
+        function speakText(text) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.8; 
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function answerQuestion(elementId, textToSpeak, soundFileToPlay) {
+            showElement(elementId);
+            if (textToSpeak) {
+                speakText(textToSpeak);
+            }
+            if (soundFileToPlay) {
+                playSoundFile(soundFileToPlay);
+            }
+        }
+
+        function handleWordClick(element) {
+            let wordToSay = element.innerText;
+            if (wordToSay === '.') {
+                wordToSay = 'period'; 
+            }
+            speakText(wordToSay);
+
+            if (element.parentElement.classList.contains('drop-zone')) {
+                const originalBankId = element.getAttribute('data-home');
+                document.getElementById(originalBankId).appendChild(element);
+            } 
+            else if (element.classList.contains('hidden-word')) {
+                element.classList.remove('hidden-word');
+            }
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev) {
+            if (ev.target.classList.contains('hidden-word')) {
+                ev.preventDefault();
+                return;
+            }
+            ev.dataTransfer.setData("text", ev.target.id);
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            var data = ev.dataTransfer.getData("text");
+            var draggedElement = document.getElementById(data);
+            
+            if (ev.target.classList.contains('drop-zone') || ev.target.classList.contains('word-bank')) {
+                if (ev.target.classList.contains('drop-zone') && ev.target.children.length > 0) {
+                    return; 
+                }
+                ev.target.appendChild(draggedElement);
+            }
+        }
+
+        function checkSentence(rowId, correctArray) {
+            const row = document.getElementById(rowId);
+            const dropZones = row.querySelectorAll('.drop-zone');
+            
+            let currentWords = [];
+            
+            dropZones.forEach(zone => {
+                if (zone.children.length > 0) {
+                    currentWords.push(zone.children[0].innerText.trim());
+                } else {
+                    currentWords.push(""); 
+                }
+            });
+
+            let isCorrect = true;
+            if (currentWords.length !== correctArray.length) {
+                isCorrect = false;
+            } else {
+                for (let i = 0; i < correctArray.length; i++) {
+                    if (currentWords[i] !== correctArray[i]) {
+                        isCorrect = false;
+                    }
+                }
+            }
+
+            if (isCorrect) {
+                speakText("Correct!");
+                row.style.backgroundColor = "rgba(46, 204, 113, 0.3)";
+                setTimeout(() => { row.style.backgroundColor = "transparent"; }, 1000);
+            } else {
+                row.classList.remove('shake');
+                void row.offsetWidth; 
+                row.classList.add('shake');
+            }
+        }
+    </script>
+
+</body>
+</html>
